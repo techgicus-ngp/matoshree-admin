@@ -1,10 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckSquare, IndianRupee, Image as ImageIcon, Map as MapIcon, Pencil, Power } from 'lucide-react';
+import {
+  CheckSquare, FileSpreadsheet, IndianRupee, Image as ImageIcon, Map as MapIcon, Pencil, Power,
+} from 'lucide-react';
 import { useToast } from '@/context/ToastContext';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useIsDesktop } from '@/hooks/useMediaQuery';
 import { filterAndSortPlots, isHiddenType, summarisePlots } from '@/utils/plot';
+import { exportPlotsToExcel } from '@/utils/exportPlotsExcel';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { PageLoader, Spinner } from '@/components/ui/Spinner';
@@ -37,6 +40,7 @@ export default function DashboardPage() {
   const [selected, setSelected] = useState(() => new Set());
   const [dialog, setDialog] = useState(null); // 'maps' | 'rates' | 'rename' | 'toggle' | 'bulkPrice'
   const [editing, setEditing] = useState(null);
+  const [exporting, setExporting] = useState(false);
 
   const rates = map?.categoryRates ?? {};
   const plots = map?.plots;
@@ -94,6 +98,31 @@ export default function DashboardPage() {
 
   const afterBulk = (ok) => ok && setSelected(new Set());
 
+  /* Every plot of this map (roads and other hidden types left out) with
+     its allotted customer, as a structured Excel workbook. */
+  const exportExcel = async () => {
+    if (!map || exporting) return;
+    setExporting(true);
+    try {
+      const res = await exportPlotsToExcel({
+        plots: visible,
+        rates,
+        project: {
+          name: map.name,
+          developer: map.developer || map.developerName || '',
+          address: map.address || map.location || '',
+        },
+      });
+      toast.success?.(`Excel downloaded · ${res.plots} plots, ${res.allotted} allotted`);
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.error('Excel export failed', err);
+      toast.error('Could not export the Excel file');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="screen plots-screen">
       <PageHeader
@@ -108,6 +137,9 @@ export default function DashboardPage() {
                 <button className="icon-btn light" onClick={() => setDialog('rates')} title="Category rates" aria-label="Category rates"><IndianRupee size={20} /></button>
                 <button className="icon-btn light" onClick={() => setDialog('rename')} title="Rename map" aria-label="Rename map"><Pencil size={20} /></button>
                 <Link className="icon-btn light" to={`/layouts/${map.id}/gallery`} title="Gallery" aria-label="Gallery"><ImageIcon size={20} /></Link>
+                <button className="icon-btn light" onClick={exportExcel} disabled={exporting} title="Export to Excel" aria-label="Export to Excel">
+                  {exporting ? <Spinner size={18} light /> : <FileSpreadsheet size={20} />}
+                </button>
                 <button className={`icon-btn light ${selectMode ? 'on' : ''}`} onClick={toggleSelectMode} title="Select plots" aria-label="Select plots" aria-pressed={selectMode}><CheckSquare size={20} /></button>
                 <button className={`icon-btn light ${enabled ? '' : 'off'}`} onClick={requestToggleEnabled} disabled={busy} title={enabled ? 'Disable map' : 'Enable map'} aria-label={enabled ? 'Disable map' : 'Enable map'}>
                   {busy ? <Spinner size={18} light /> : <Power size={20} />}

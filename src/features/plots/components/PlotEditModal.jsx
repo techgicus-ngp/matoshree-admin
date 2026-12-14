@@ -22,7 +22,7 @@ export function PlotEditModal({ plot, rates, onSave, onClose }) {
     price: plot.price === 0 ? '' : String(plot.price),
     ownerName: plot.ownerName,
     contactPhone: plot.contactPhone,
-    contactEmail: plot.contactEmail,
+    // contactEmail: plot.contactEmail,
     notes: plot.notes,
   });
   const [saving, setSaving] = useState(false);
@@ -50,7 +50,7 @@ export function PlotEditModal({ plot, rates, onSave, onClose }) {
       price: parseNum(f.price), // empty => 0 => plot follows the category price
       ownerName: f.ownerName.trim(),
       contactPhone: f.contactPhone.trim(),
-      contactEmail: f.contactEmail.trim(),
+      // contactEmail: f.contactEmail.trim(),
       notes: f.notes.trim(),
     });
     setSaving(false);
@@ -121,7 +121,7 @@ export function PlotEditModal({ plot, rates, onSave, onClose }) {
             <h4>Owner Information</h4>
             <Field label="Owner Name"><input value={f.ownerName} onChange={set('ownerName')} /></Field>
             <Field label="Phone"><input value={f.contactPhone} onChange={set('contactPhone')} inputMode="tel" /></Field>
-            <Field label="Email" className="span-2"><input type="email" value={f.contactEmail} onChange={set('contactEmail')} /></Field>
+            {/* <Field label="Email" className="span-2"><input type="email" value={f.contactEmail} onChange={set('contactEmail')} /></Field> */}
           </>
         )}
 
